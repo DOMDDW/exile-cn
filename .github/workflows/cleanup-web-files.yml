@@ -1,0 +1,31 @@
+name: cleanup-web-files
+
+# 一次性清理：只删旧版网页工具的文件，保留 updates/ 与发布工作流。跑完自删。
+on:
+  push:
+    paths:
+      - ".github/workflows/cleanup-web-files.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 删除旧网页文件
+        run: |
+          git rm -r -q app.js index.html style.css sw.js manifest.json lib data icons worker README.md
+          git status --short | head -40
+
+      - name: 提交并自删工作流
+        run: |
+          git config user.name "DOMDDW"
+          git config user.email "bot@users.noreply.github.com"
+          git rm -q .github/workflows/cleanup-web-files.yml
+          git add -A
+          git commit -m "chore: 清理旧版网页工具文件，保留更新清单与发布流程"
+          git push

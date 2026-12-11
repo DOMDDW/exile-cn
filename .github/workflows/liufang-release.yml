@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Read release metadata
         id: meta
@@ -26,10 +28,11 @@ jobs:
       - name: Download installer
         run: curl -L --fail --retry 3 --retry-delay 2 -o "${{ steps.meta.outputs.asset }}" "${{ steps.meta.outputs.url }}"
 
-      - name: Publish release
+      - name: Publish release and update manifest
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ steps.meta.outputs.version }}
+          VERSION: ${{ steps.meta.outputs.version }}
           ASSET: ${{ steps.meta.outputs.asset }}
         run: |
           TITLE=$(jq -r .title updates/stable/release-source.json)
@@ -39,3 +42,16 @@ jobs:
           else
             gh release create "$TAG" "$ASSET" --title "$TITLE" --notes "$NOTES"
           fi
+
+          ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+          SIZE=$(stat -c%s "$ASSET")
+          SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          jq --arg v "$VERSION" --arg u "$ASSET_URL" --argjson s "$SIZE" --arg h "$SHA" --arg d "$(date -u +%F)" --arg n "$NOTES" \
+            '.app.version=$v | .app.publishedAt=$d | .app.notes=$n | .app.file.url=$u | .app.file.size=$s | .app.file.sha256=$h' \
+            updates/stable/update.json > update.json.tmp
+          mv update.json.tmp updates/stable/update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates/stable/update.json
+          git diff --cached --quiet || git commit -m "Update update.json for v${VERSION}"
+          git push

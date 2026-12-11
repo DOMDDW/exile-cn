@@ -2,8 +2,8 @@
   "schema": 1,
   "app": {
     "version": "2.9.2",
-    "publishedAt": "2026-12-12",
-    "notes": "v2.9.2：固定 GitHub 更新清单，默认自动检查；主工作台和独立设置页共用更新中心；支持 PoE1/PoE2 赛季内容包。",
+    "publishedAt": "2026-12-11",
+    "notes": "固定 GitHub 更新清单；默认自动检查（每 6 小时）；主工作台与独立设置页共用更新中心；支持 PoE1/PoE2 赛季内容包。",
     "file": {
       "url": "https://github.com/DOMDDW/exile-cn/releases/download/v2.9.2/LiufangTools-2.9.2.exe",
       "size": 80013711,

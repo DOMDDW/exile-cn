@@ -76,7 +76,6 @@ self.addEventListener("fetch", (e) => {
             if (req.mode === "navigate") return caches.match("./index.html");
             return new Response("离线且无缓存", { status: 503 });
           })
-      )
     )
   );
 });

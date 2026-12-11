@@ -1,10 +1,14 @@
-// 界面交互：装备查价 + BD 规划（含 Canvas 天赋树渲染）
+// 界面交互：装备查价（可接实时行情）+ BD 规划（Canvas 天赋树）+ 收藏与构筑库
 import { buildBaseIndex, parseItemText } from "./lib/item-parser.js";
 import { estimate, tradeUrl } from "./lib/pricing.js";
 import { loadTree, startNodeFor, nodePosition, validateAllocation, summarize, allowedFor } from "./lib/tree.js";
 import { decodeExportCode, extractCode } from "./lib/pob-codec.js";
-import { store, } from "./lib/store.js";
+import { store, exportAll, importAll } from "./lib/store.js";
 import { loadSettings, saveSettings, isNative, SOURCE_LABEL } from "./lib/http.js";
+import {
+  marketEnabled, getCurrency, findUniquePrice, searchTrade, resolveShortCode,
+  freshness, currentLeague, getLeagues
+} from "./lib/market.js";
 import {
   DEFAULT_SOURCE, CLASS_PRESETS, listVersions, applyUpdate,
   loadLocalData, getStatus, clearLocalData, mergeBases, defaultStore
@@ -12,6 +16,7 @@ import {
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtNum = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString("zh-CN") : "—");
 
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
@@ -39,16 +44,26 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   if (b.dataset.view === "build") requestAnimationFrame(() => fitCanvas());
-  if (b.dataset.view === "watch") renderWatch();
+  if (b.dataset.view === "watch") { renderWatch(); renderBuilds(); renderRecent(); }
 }));
 
 // ---------------- 装备查价 ----------------
-const SAMPLE = `"Kaom's Heart
-Studded Belt
-Requirements Level 70
-Item Level: 83
+const SAMPLE = `Item Class: Body Armour
+Rarity: Unique
+Kaom's Heart
+Glorious Plate
 --------
-80 No Physical Damage taken from Hits
+Quality: +20% (augmented)
+Armour: 1245 (augmented)
+--------
+Requirements:
+Level: 67
+--------
+Sockets: R-R-R-R-R-R
+--------
++500 to maximum Life
+--------
+10% increased Strength
 --------
 Corrupted`;
 
@@ -59,84 +74,260 @@ $("#btn-paste").onclick = async () => {
 };
 $("#btn-parse").onclick = doParse;
 
-function doParse() {
+/** 生成官方交易搜索查询体（暗金按名字，稀有按基底 + 等级） */
+function buildTradeQuery(item) {
+  const q = { status: { option: "online" }, stats: [{ type: "and", filters: [] }] };
+  const isUnique = item.rarity === "unique_or_imitated" || item.rarity === "unique" || (item.base && item.base.unique);
+  if (item.base && item.base.en) q.type = item.base.en;
+  if (isUnique) {
+    const namePart = String(item.name || "").split(/[·・,]/)[0].trim();
+    if (namePart) q.name = namePart;
+  } else if (item.ilvl) {
+    q.filters = { misc_filters: { filters: { ilvl: { min: Math.max(1, item.ilvl - 2) } } } };
+  }
+  return { query: q, sort: { price: "asc" } };
+}
+
+let lastItem = null, lastEstimate = null;
+
+async function doParse() {
   const box = $("#price-result");
   const raw = $("#item-input").value;
   if (!raw.trim()) { box.innerHTML = `<div class="card"><div class="flag err">请先粘贴装备文本</div></div>`; return; }
+
   const item = parseItemText(raw, basesJson);
   if (item.error) { box.innerHTML = `<div class="card"><div class="flag err">${esc(item.error)}</div></div>`; return; }
+  lastItem = item;
 
-  const est = estimate(item, { divineRate: 150 });
-  const src = SOURCE_LABEL[est.source] || est.source;
-  const cls = { unique_or_imitated: "rarity-unique", rare_or_magic: "rarity-rare" }[item.rarity] || "";
+  box.innerHTML = `<div class="card"><p class="hint">正在解析…</p></div>`;
+
+  // 实时行情（配了代理才走；失败不影响离线口径）
+  let market = null, marketError = "";
+  if (marketEnabled()) {
+    try {
+      const currency = await getCurrency();
+      const wantsUnique = item.rarity === "unique_or_imitated" || item.rarity === "unique" || (item.base && item.base.unique);
+      const unique = wantsUnique ? await findUniquePrice(item) : null;
+      market = { live: true, currency, unique };
+    } catch (e) {
+      marketError = e.message;
+    }
+  }
+
+  const est = estimate(item, { market, divineRate: market?.currency?.divineInChaos || 150 });
+  lastEstimate = est;
+  const src = market ? "行情 · poe.ninja" : (SOURCE_LABEL[est.source] || "离线示例 · 非实时");
+  const cls = { unique_or_imitated: "rarity-unique", rare_or_magic: "rarity-rare", unique: "rarity-unique", rare: "rarity-rare" }[item.rarity] || "";
 
   const affixRows = item.explicit.map((a) =>
-    `<div class="affix">${a.match ? `<span class="hit">${esc(a.text)}</span>` : esc(a.text)}</div>`).join("") || `<div class="affix" style="color:var(--dim)">无显式词条</div>`;
+    `<div class="affix">${a.match ? `<span class="hit">${esc(a.text)}</span>` : esc(a.text)}</div>`).join("")
+    || `<div class="affix" style="color:var(--dim)">无显式词条</div>`;
 
-  const bdRows = est.breakdown.map((b) => `<tr><td>${esc(b.label)}</td><td class="r">${Math.round(b.chaos)}</td></tr>`).join("");
+  const implicitRows = item.implicit.length
+    ? `<div class="hint" style="margin:8px 0 4px">隐式词条</div>${item.implicit.map((a) => `<div class="affix">${a.match ? `<span class="hit">${esc(a.text)}</span>` : esc(a.text)}</div>`).join("")}`
+    : "";
+
+  const bdRows = est.breakdown.map((b) => `<tr><td>${esc(b.label)}</td><td class="r">${fmtNum(b.chaos)}</td></tr>`).join("");
   const flags = est.flags.map((f) => `<div class="flag">⚠ ${esc(f)}</div>`).join("");
   const warn = item.warnings.map((w) => `<div class="flag">${esc(w)}</div>`).join("");
+  const marketLine = market
+    ? `行情更新于 ${esc(freshness(market.currency.updated))} · 1 神圣 ≈ ${fmtNum(market.currency.divineInChaos)} 混沌${market.unique ? " · 同款暗金样本 " + fmtNum(market.unique.sample) + " 条" : ""}`
+    : marketError
+      ? `实时行情不可用：${esc(marketError)}，以下为离线口径`
+      : "未配置行情代理，以下为离线示例口径";
 
   box.innerHTML = `
   <div class="card">
-    <div class="item-name ${cls}">${esc(item.name || "未命名装备")}</div>
+    <div class="item-name ${cls}">${esc(item.name || "未命名装备")}${item.typeLine ? ` <small style="color:var(--dim);font-weight:400">${esc(item.typeLine)}</small>` : ""}</div>
     <div style="margin-bottom:8px">
       <span class="badge">${esc(item.zhCategory)}</span>
       ${item.ilvl ? `<span class="badge">物品等级 ${item.ilvl}</span>` : ""}
       ${item.links ? `<span class="badge">${item.socketCount || item.links} 孔 ${item.links} 连</span>` : ""}
-      <span class="badge ${est.source === "offline" ? "offline" : "live"}">${esc(src)}</span>
+      ${item.corrupted ? `<span class="badge" style="color:var(--err);border-color:#5c2f2c">已腐化</span>` : ""}
+      <span class="badge ${market ? "live" : "offline"}">${esc(src)}</span>
     </div>
     <div class="price-hero"><span class="num">${esc(est.divine.text)}</span><span class="rng">参考区间 ${esc(est.divineLow || est.divine.text)} ~ ${esc(est.divineHigh || est.divine.text)}</span></div>
-    <p class="hint">约 ${Math.round(est.mid)} 混沌 · 这是<b>量级参考</b>，不是成交价</p>
-    ${affixRows}
+    <p class="hint">约 ${fmtNum(est.mid)} 混沌 · ${est.marketUnique ? "按同款暗金挂单中位数估算" : "量级参考，不是成交价"}</p>
+    <div class="price-src">${marketLine}</div>
+    ${affixRows}${implicitRows}
     <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">价格构成（混沌）</summary>
       <table><thead><tr><th>来源</th><th class="r">混沌</th></tr></thead><tbody>${bdRows}</tbody></table>
     </details>
     ${flags}${warn}
     <div class="row">
-      <button class="primary" id="btn-trade">在官方交易站核对</button>
+      <button class="primary" id="btn-trade-live">拉取实时挂单</button>
+      <button id="btn-trade">在交易站打开</button>
       <button id="btn-watch">收藏</button>
     </div>
-    <p class="hint" style="margin-top:8px">交易站会在浏览器打开，你可直接看真实挂单量价。</p>
+    <div id="live-list"></div>
   </div>`;
 
   $("#btn-trade").onclick = () => { window.open(tradeUrl(item, loadSettings().league), "_blank"); };
-  $("#btn-watch").onclick = () => { store.watch.toggle(item); toast(store.watch.has(item) ? "已收藏" : "已取消收藏"); renderWatch(); };
+  $("#btn-watch").onclick = () => {
+    store.watch.toggle({ ...item, raw, priceText: est.divine.text });
+    toast(store.watch.has(item) ? "已收藏" : "已取消收藏");
+    renderWatch();
+  };
+  $("#btn-trade-live").onclick = () => loadLiveListings(item);
+  if (!marketEnabled()) {
+    $("#btn-trade-live").style.display = "none";
+  }
   store.recent.push({ name: item.name, text: est.divine.text, at: Date.now() });
 }
 
-// ---------------- 收藏 / 最近 ----------------
+/** 拉取官方交易站挂单（走代理，最多 20 条，展示前 5 条） */
+async function loadLiveListings(item) {
+  const box = $("#live-list");
+  const btn = $("#btn-trade-live");
+  btn.disabled = true;
+  box.innerHTML = `<p class="hint">正在查询官方挂单…</p>`;
+  try {
+    const data = await searchTrade(buildTradeQuery(item));
+    if (!data.total) {
+      box.innerHTML = `<div class="flag">没有匹配的在售挂单，可以放宽条件后到交易站手动筛</div>`;
+      return;
+    }
+    const rows = data.listings.slice(0, 5).map((l) => {
+      const p = l.price ? `${fmtNum(l.price.amount)} ${esc(l.price.currency)}` : "未标价";
+      return `<tr><td>${esc(l.name || l.typeLine)}${l.corrupted ? "（腐化）" : ""}</td><td class="r">${p}</td><td class="r">${esc(l.seller)}</td></tr>`;
+    }).join("");
+    box.innerHTML = `<p class="hint">共 ${fmtNum(data.total)} 条在售，按价格升序前 5 条（更新于 ${esc(freshness(data.updated))}）</p>
+      <table><thead><tr><th>物品</th><th class="r">标价</th><th class="r">卖家</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (e) {
+    box.innerHTML = `<div class="flag">查询失败：${esc(e.message)}。可以点「在交易站打开」用浏览器手动看。</div>`;
+  } finally { btn.disabled = false; }
+}
+
+// ---------------- 收藏 / 构筑库 / 备份 ----------------
+let watchQuery = "", buildQuery = "";
+
 function renderWatch() {
-  const list = store.watch.all();
-  $("#watch-list").innerHTML = list.length
-    ? list.map((x, i) => `<div class="kv"><b>${esc(x.key)}</b><span><button data-unwatch="${i}" style="font-size:12px;padding:4px 8px">移除</button></span></div>`).join("")
-    : `<div class="empty">还没有收藏</div>`;
-  document.querySelectorAll("[data-unwatch]").forEach((b) => b.onclick = () => {
-    const cur = store.watch.all()[+b.dataset.unwatch];
-    store.watch.toggle(cur.item); renderWatch();
+  const q = watchQuery.trim().toLowerCase();
+  const list = store.watch.all().filter((x) => !q || (x.key + " " + (x.note || "")).toLowerCase().includes(q));
+  const box = $("#watch-list");
+  if (!list.length) { box.innerHTML = `<div class="empty">${q ? "没有匹配的收藏" : "还没有收藏"}</div>`; return; }
+  box.innerHTML = list.map((x) => `
+    <div class="list-item" data-id="${esc(x.id)}">
+      <div class="body">
+        <div class="title">${esc(x.key)}</div>
+        <div class="meta">${esc(x.item?.zhCategory || "")}${x.priceText ? " · " + esc(x.priceText) : ""} · ${new Date(x.addedAt).toLocaleDateString("zh-CN")}</div>
+        <input class="note-input" data-note="${esc(x.id)}" placeholder="加备注，例如：已挂 3 神圣" value="${esc(x.note || "")}">
+      </div>
+      <div class="ops"><button data-reparse="${esc(x.id)}">再查</button><button data-remove="${esc(x.id)}">移除</button></div>
+    </div>`).join("");
+
+  box.querySelectorAll("[data-remove]").forEach((b) => b.onclick = () => { store.watch.removeById(b.dataset.remove); renderWatch(); toast("已移除"); });
+  box.querySelectorAll("[data-note]").forEach((inp) => inp.onchange = () => { store.watch.note(inp.dataset.note, inp.value); });
+  box.querySelectorAll("[data-reparse]").forEach((b) => b.onclick = () => {
+    const rec = store.watch.all().find((x) => x.id === b.dataset.reparse);
+    if (!rec) return;
+    document.querySelector('.tab[data-view="price"]').click();
+    $("#item-input").value = rec.item?.raw || rec.item?.name || "";
+    if (rec.item?.raw) doParse(); else toast("这条收藏没有保存原文，请在游戏里重新复制");
   });
+}
+
+function renderBuilds() {
+  const q = buildQuery.trim().toLowerCase();
+  const list = store.builds.all().filter((b) => !q || `${b.title} ${b.className} ${b.ascendancies?.join(" ")}`.toLowerCase().includes(q));
+  const box = $("#build-list");
+  if (!list.length) { box.innerHTML = `<div class="empty">${q ? "没有匹配的构筑" : "构筑库是空的，导入 PoB 后点「保存到构筑库」"}</div>`; return; }
+  box.innerHTML = list.map((b) => `
+    <div class="list-item" data-bid="${esc(b.id)}">
+      <div class="body">
+        <div class="title">${esc(b.title || "未命名构筑")}</div>
+        <div class="meta">${esc(b.className || "—")}${b.ascendancies?.length ? " · " + esc(b.ascendancies.join("/")) : ""}${b.level ? " · " + b.level + " 级" : ""} · ${(b.allocated || []).length} 点 · ${new Date(b.updatedAt || b.createdAt || Date.now()).toLocaleDateString("zh-CN")}</div>
+      </div>
+      <div class="ops"><button data-load="${esc(b.id)}">载入</button><button data-rename="${esc(b.id)}">改名</button><button data-export="${esc(b.id)}">导出</button><button data-del="${esc(b.id)}">删除</button></div>
+    </div>`).join("");
+
+  box.querySelectorAll("[data-load]").forEach((el) => el.onclick = () => loadBuild(el.dataset.load));
+  box.querySelectorAll("[data-rename]").forEach((el) => el.onclick = () => {
+    const b = store.builds.get(el.dataset.rename);
+    const t = prompt("构筑名", b?.title || "");
+    if (t != null) { store.builds.rename(el.dataset.rename, t.trim()); renderBuilds(); }
+  });
+  box.querySelectorAll("[data-del]").forEach((el) => el.onclick = () => {
+    if (!confirm("删除这个构筑？")) return;
+    store.builds.remove(el.dataset.del); renderBuilds(); toast("已删除");
+  });
+  box.querySelectorAll("[data-export]").forEach((el) => el.onclick = () => {
+    const b = store.builds.get(el.dataset.export);
+    downloadJson(b, `构筑-${(b.title || "未命名").replace(/[\\/:*?"<>|]/g, "_")}.json`);
+  });
+}
+
+async function loadBuild(id) {
+  const b = store.builds.get(id);
+  if (!b) { toast("构筑不存在"); return; }
+  document.querySelector('.tab[data-view="build"]').click();
+  currentBuild = b;
+  if (b.className && CLASS_ZH[b.className]) { currentClass = b.className; $("#sel-class").value = currentClass; fillAsc(); }
+  const asc = b.ascendancies?.[0];
+  if (asc) { currentAsc = asc; setTimeout(() => { $("#sel-asc").value = asc; }, 0); }
+  await ensureTree(b.treeVersion || $("#sel-tree").value);
+  refreshAscSet();
+  startId = b.startId || startNodeFor(tree, currentClass, currentAsc);
+  allocated = new Set((b.allocated || []).map(String));
+  if (startId) allocated.add(startId);
+  updateSummary(); fit(); draw();
+  toast("已载入：" + (b.title || "构筑"));
+}
+
+function renderRecent() {
   const rec = store.recent.all();
   $("#recent-list").innerHTML = rec.length
-    ? rec.slice(0, 10).map((r) => `<div class="kv"><b>${esc(r.name || "—")}</b><span>${esc(r.text || "")} · ${new Date(r.at).toLocaleString("zh-CN", { hour12: false })}</span></div>`).join("")
+    ? rec.slice(0, 12).map((r) => `<div class="kv"><b>${esc(r.name || "—")}</b><span>${esc(r.text || "")} · ${new Date(r.at).toLocaleString("zh-CN", { hour12: false })}</span></div>`).join("")
     : `<div class="empty">还没有查价记录</div>`;
 }
+
+$("#watch-search").oninput = (e) => { watchQuery = e.target.value; renderWatch(); };
+$("#build-search").oninput = (e) => { buildQuery = e.target.value; renderBuilds(); };
+$("#btn-recent-clear").onclick = () => { store.recent.clear(); renderRecent(); toast("已清空"); };
+
+function downloadJson(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+$("#btn-export").onclick = () => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadJson(exportAll(), `流放助手备份-${stamp}.json`);
+  toast("已导出备份");
+};
+$("#btn-import-file").onclick = () => $("#file-import").click();
+$("#file-import").onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  const r = importAll(text, { merge: true, withSettings: false });
+  e.target.value = "";
+  if (!r.ok) { toast("导入失败：" + r.error); return; }
+  renderWatch(); renderBuilds(); renderRecent();
+  toast(`已导入 ${r.counts.builds} 个构筑、${r.counts.watch} 条收藏`);
+};
 
 // ---------------- BD 规划 ----------------
 const TREE_VERSIONS = ["3.30.0", "3.29.1", "3.28.0"];
 let tree = null, allocated = new Set(), startId = null, view = { scale: 0.05, x: 0, y: 0 }, currentClass = "Witch", currentAsc = "";
+let searchHits = new Set(), searchQuery = "";
 const canvas = $("#tree-canvas"), ctx = canvas.getContext("2d");
 
 const CLASS_ZH = { Marauder: "蛮族斗士", Ranger: "游侠", Witch: "女巫", Duelist: "决斗者", Templar: "圣堂武士", Shadow: "暗影", Scion: "兽杰" };
 
 function fillClassSelect() {
-  $("#sel-class").innerHTML = Object.entries(CLASS_ZH).map(([k, v]) => `<option value="${k}">${v} ${k}</option>`).join("");
-  $("#sel-tree").innerHTML = TREE_VERSIONS.map((v) => `<option value="${v}">天赋树 ${v}</option>`).join("");
+  $("#sel-class").innerHTML = Object.entries(CLASS_ZH).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  $("#sel-tree").innerHTML = TREE_VERSIONS.map((v) => `<option value="${v}">${v}</option>`).join("");
   fillAsc();
 }
 function fillAsc() {
   const c = tree?.classes.find((x) => x.name === currentClass);
   const list = c?.ascendancies || [];
-  $("#sel-asc").innerHTML = `<option value="">（不选升华）</option>` + list.map((a) => `<option value="${a.name}">${esc(a.name)}</option>`).join("");
+  $("#sel-asc").innerHTML = `<option value="">不选升华</option>` + list.map((a) => `<option value="${a.name}">${esc(a.name)}</option>`).join("");
   currentAsc = "";
 }
 $("#sel-class").onchange = (e) => { currentClass = e.target.value; resetStart(); fillAsc(); };
@@ -241,6 +432,15 @@ function draw() {
     ctx.fill();
     ctx.lineWidth = 1.5; ctx.strokeStyle = on ? "#f0d9a0" : "rgba(220,200,160,.35)"; ctx.stroke();
     if (on && !isStart) { ctx.fillStyle = "#12100d"; ctx.beginPath(); ctx.arc(sx, sy, r * 0.35, 0, 7); ctx.fill(); }
+    // 搜索命中：蓝色外环 + 节点名
+    if (searchHits.has(n.id)) {
+      ctx.beginPath(); ctx.arc(sx, sy, r + 4, 0, 7);
+      ctx.strokeStyle = "#6ea8ff"; ctx.lineWidth = 2; ctx.stroke();
+      if (searchQuery && searchHits.size <= 15) {
+        ctx.fillStyle = "#dfe8f6"; ctx.font = "12px -apple-system,PingFang SC,sans-serif";
+        ctx.fillText(n.name || "", sx + r + 6, sy + 4);
+      }
+    }
   }
 
   $("#alloc-count").textContent = "已点 " + allocated.size;
@@ -278,10 +478,8 @@ canvas.addEventListener("pointerup", (e) => {
 });
 canvas.addEventListener("pointercancel", (e) => { pts.delete(e.pointerId); panStart = null; pinchStart = null; });
 
-function toggleAt(e) {
-  const rect = canvas.getBoundingClientRect();
-  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
-  let best = null, bd = 26 * 26;
+function nearestNode(cx, cy, radius = 26) {
+  let best = null, bd = radius * radius;
   for (const n of tree.nodes.values()) {
     const p = nodePosition(tree, n);
     if (!p) continue;
@@ -289,7 +487,25 @@ function toggleAt(e) {
     const d = (sx - cx) ** 2 + (sy - cy) ** 2;
     if (d < bd) { bd = d; best = n; }
   }
+  return best;
+}
+
+function showNodeInfo(node) {
+  const box = $("#node-info");
+  if (!node) { box.innerHTML = ""; return; }
+  const tags = [node.isKeystone ? "核心天赋" : "", node.isNotable ? "重要天赋" : "", node.isJewelSocket ? "珠宝孔" : "", node.isMasteryEffect ? "天赋专精" : "", node.ascendancyName || ""].filter(Boolean);
+  const stats = (node.stats || []).join("\n");
+  box.innerHTML = `<b>${esc(node.name || "节点 " + node.id)}</b>${tags.length ? ` <span style="color:var(--dim)">· ${esc(tags.join(" · "))}</span>` : ""}
+    ${stats ? `<div class="node-stats">${esc(stats)}</div>` : `<div class="node-stats" style="color:var(--dim)">该节点没有直接词条（多为路径或珠宝孔）</div>`}`;
+}
+
+function toggleAt(e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  const best = nearestNode(cx, cy, 26);
   if (!best) return;
+  showNodeInfo(best);
+
   if (!startId) {
     startId = best.id;
     allocated = new Set([best.id]);
@@ -318,6 +534,54 @@ $("#btn-zin").onclick = () => { view.scale = Math.min(1.2, view.scale * 1.3); dr
 $("#btn-zout").onclick = () => { view.scale = Math.max(0.03, view.scale / 1.3); draw(); };
 $("#btn-fit").onclick = fit;
 $("#btn-clear").onclick = () => { allocated = new Set(); if (startId) allocated.add(startId); updateSummary(); draw(); };
+
+// ---------------- 天赋点搜索 ----------------
+// 天赋树导出是英文的（GGG 数据不含中文名），所以中文查询先过一层常用词映射，
+// 免得用户搜「生命」一无所获。
+const TREE_TERMS = [
+  ["生命偷取", "life leech"], ["生命回复", "life regeneration"], ["生命", "life"],
+  ["魔力", "mana"], ["能量护盾", "energy shield"], ["护甲", "armour|armor"],
+  ["闪避", "evasion"], ["护盾", "shield"], ["抗性", "resistance"], ["格挡", "block"],
+  ["暴击", "critical"], ["法术", "spell"], ["施法", "cast speed"], ["攻击", "attack"],
+  ["攻击速度", "attack speed"], ["召唤", "minion"], ["投射物", "projectile"],
+  ["移动速度", "movement speed"], ["范围", "area"], ["持续", "duration"],
+  ["火焰", "fire"], ["冰冷", "cold"], ["冰霜", "cold"], ["闪电", "lightning"],
+  ["混沌", "chaos"], ["物理", "physical"], ["元素", "elemental"], ["眩晕", "stun"],
+  ["力量", "strength"], ["敏捷", "dexterity"], ["智慧", "intelligence"],
+  ["吸血", "leech"], ["图腾", "totem"], ["陷阱", "trap"], ["地雷", "mine"], ["光环", "aura"]
+];
+
+function expandQuery(q) {
+  const raw = q.toLowerCase();
+  if (!/[\u4e00-\u9fa5]/.test(raw)) return [raw];
+  const hits = TREE_TERMS.filter(([zh]) => raw.includes(zh)).flatMap(([, en]) => en.split("|"));
+  return hits.length ? [...new Set(hits)] : [raw];
+}
+
+$("#tree-search").oninput = (e) => {
+  const q = e.target.value.trim();
+  searchQuery = q;
+  searchHits = new Set();
+  if (!tree || !q) { $("#tree-search-count").textContent = ""; draw(); return; }
+
+  const terms = expandQuery(q);
+  for (const n of tree.nodes.values()) {
+    const hay = (n.name + " " + (n.stats || []).join(" ")).toLowerCase();
+    if (terms.some((t) => t && hay.includes(t))) searchHits.add(n.id);
+  }
+  $("#tree-search-count").textContent = searchHits.size ? searchHits.size + " 个" : "无匹配";
+  if (searchHits.size) {
+    const first = tree.nodes.get([...searchHits][0]);
+    const p = nodePosition(tree, first);
+    if (p) {
+      view.scale = Math.max(view.scale, 0.22);
+      view.x = canvas.clientWidth / 2 - p.x * view.scale;
+      view.y = canvas.clientHeight / 2 - p.y * view.scale;
+      showNodeInfo(first);
+    }
+  }
+  draw();
+};
 
 // ---------------- 构筑摘要 ----------------
 let currentBuild = null;
@@ -357,27 +621,53 @@ function updateSummary() {
 }
 const shortSkill = (s) => (s ? String(s).split("/").pop().replace(/([a-z])([A-Z])/g, "$1 $2") : "");
 
-// ---------------- 导入 ----------------
+// ---------------- 导入 / 保存 ----------------
 $("#btn-new").onclick = async () => {
   currentBuild = { title: "新建构筑", className: currentClass, level: 100, skills: [], items: [] };
   await ensureTree($("#sel-tree").value); resetStart(); updateSummary(); draw();
   toast("已创建空白构筑");
 };
 
+$("#btn-save-build").onclick = async () => {
+  if (!currentBuild) { toast("先导入或新建一个构筑"); return; }
+  const title = prompt("构筑名", currentBuild.title || "未命名构筑");
+  if (title == null) return;
+  const saved = store.builds.save({
+    ...currentBuild,
+    title: title.trim() || currentBuild.title,
+    className: currentClass,
+    ascendancies: currentAsc ? [currentAsc] : (currentBuild.ascendancies || []),
+    allocated: [...allocated],
+    startId,
+    treeVersion: tree?.version
+  });
+  currentBuild = saved;
+  renderBuilds();
+  toast("已保存到构筑库");
+};
+
 $("#btn-import").onclick = async () => {
-  const box = $("#price-result");
   const picked = extractCode($("#pob-input").value);
   if (picked.kind === "empty") { toast("请先粘贴分享码"); return; }
   if (picked.kind === "unknown") { toast("识别不了这段内容，请粘贴 PoB 导出的完整分享码"); return; }
 
+  let code = picked.code;
   if (picked.kind === "short") {
-    // 短码需向 pobb.in 换取导出码；浏览器直连受跨域限制，给出明确路径而非静默失败
-    toast("短码需要联网换取导出码，网页版受跨域限制，请改用 PoB 导出的完整分享码");
-    $("#build-summary").innerHTML = `<div class="card"><div class="flag">短码 <b>${esc(picked.code)}</b> 需向 pobb.in 换取导出码。浏览器直连该站点会被跨域策略拦截，两种可行做法：<br>① 在 PoB 里「导出 → 分享码」复制完整长码粘贴到这里；<br>② 打成 iOS 原生包后由原生网络层发起请求（见 README 第 5 节）。</div></div>`;
-    return;
+    if (!marketEnabled()) {
+      $("#build-summary").innerHTML = `<div class="card"><div class="flag">短码 <b>${esc(picked.code)}</b> 需要向 pobb.in 换取完整导出码，浏览器直连会被跨域拦截。<br>两种做法：<br>① 先在「设置」里配好行情代理，本工具会经由代理取码；<br>② 在 PoB 里「导出 → 分享码」复制完整长码直接粘贴。</div></div>`;
+      toast("短码需要先配置代理");
+      return;
+    }
+    try {
+      toast("正在通过代理解析短码…");
+      code = await resolveShortCode(picked.code);
+    } catch (e) {
+      $("#build-summary").innerHTML = `<div class="card"><div class="flag err">短码解析失败：${esc(e.message)}</div></div>`;
+      return;
+    }
   }
 
-  const r = await decodeExportCode(picked.code);
+  const r = await decodeExportCode(code);
   if (!r.ok) {
     $("#build-summary").innerHTML = `<div class="card"><div class="flag err">导入失败：${esc(r.error)}</div><p class="hint">请确认粘贴的是 PoB「导出 → 分享码」的完整内容（通常数百至数千字符，不要截断）。</p></div>`;
     toast("导入失败"); return;
@@ -386,11 +676,11 @@ $("#btn-import").onclick = async () => {
   await ensureTree($("#sel-tree").value);
   if (r.build.className && CLASS_ZH[r.build.className]) { currentClass = r.build.className; $("#sel-class").value = currentClass; fillAsc(); }
   const asc = (r.build.ascendancies || [])[0];
-  if (asc) { currentAsc = asc; setTimeout(() => { $("#sel-asc").value = asc; }); }
+  if (asc) { currentAsc = asc; setTimeout(() => { $("#sel-asc").value = asc; $("#sel-asc").dispatchEvent(new Event("change")); }, 0); }
+  refreshAscSet();
   resetStart();
   allocated = new Set((r.build.passives || []).map(String));
   if (startId) allocated.add(startId);
-  store.builds.save({ id: "b" + Date.now(), ...r.build, allocated: [...allocated] });
   updateSummary(); draw();
   toast(`已导入：${r.build.title || r.build.className || "构筑"}（${r.build.format}）`);
 };
@@ -408,7 +698,8 @@ $("#btn-settings").onclick = () => {
   $("#set-itemdata-scope").value = s.itemDataScope || "gear";
   $("#native-flag").textContent = isNative()
     ? "当前为 iOS 原生包：官方接口可直连（不受浏览器跨域限制）。"
-    : "当前为网页版：浏览器跨域限制会拦截官方接口，实时数据需自建代理。物品数据源不受此限制。";
+    : "当前为网页版：官方接口与 poe.ninja 都会被浏览器跨域拦截，实时行情需要自建代理（worker/ 目录已带部署说明）。";
+  $("#proxy-status").textContent = marketEnabled() ? "已配置代理端点。" : "未配置代理，当前全部为离线参考数据。";
   drawer.classList.add("open");
   renderItemDataStatus();
 };
@@ -427,6 +718,41 @@ $("#btn-save-settings").onclick = () => {
   drawer.classList.remove("open");
   toast("设置已保存");
   renderStatus();
+};
+
+/** 代理连通性测试：直接打 /currency，成功就顺便把换算比写进缓存 */
+$("#btn-test-proxy").onclick = async () => {
+  const el = $("#proxy-status");
+  saveSettings({
+    proxyBase: $("#set-proxy").value.trim(),
+    proxyToken: $("#set-token").value.trim(),
+    league: $("#set-league").value.trim()
+  });
+  el.className = "hint";
+  el.textContent = "正在连接…";
+  try {
+    const c = await getCurrency({ force: true });
+    el.className = "hint proxy-ok";
+    el.textContent = `连接成功：${c.league || "默认赛季"} · 1 神圣 ≈ ${fmtNum(c.divineInChaos)} 混沌 · 更新于 ${freshness(c.updated)}`;
+  } catch (e) {
+    el.className = "hint proxy-bad";
+    el.textContent = "连接失败：" + e.message;
+  }
+};
+
+$("#btn-refresh-market").onclick = async () => {
+  if (!marketEnabled()) { $("#proxy-status").textContent = "先填代理端点再刷新。"; return; }
+  const el = $("#proxy-status");
+  el.className = "hint";
+  el.textContent = "刷新中…";
+  try {
+    const c = await getCurrency({ force: true });
+    el.className = "hint proxy-ok";
+    el.textContent = `已刷新：1 神圣 ≈ ${fmtNum(c.divineInChaos)} 混沌（${freshness(c.updated)}）`;
+  } catch (e) {
+    el.className = "hint proxy-bad";
+    el.textContent = "刷新失败：" + e.message;
+  }
 };
 
 // ---------------- 物品数据更新 ----------------
@@ -522,7 +848,7 @@ function renderStatus() {
   const s = loadSettings();
   const el = $("#data-status");
   if (!el) return;
-  const mode = s.proxyBase ? "已配置代理：优先走代理取实时行情" : isNative() ? "原生包：可直连官方接口" : "未配置代理：使用离线参考数据";
+  const mode = s.proxyBase ? "已配置代理：查价会走实时行情" : isNative() ? "原生包：可直连官方接口" : "未配置代理：使用离线参考数据";
   const m = (basesJson && basesJson.meta) || {};
   const itemNote = m.live
     ? "物品数据 " + (m.gameVersion || "?") + "（" + ((basesJson && basesJson.bases) || []).length + " 条，基底价为估算权重）"
@@ -540,6 +866,8 @@ renderStatus();
 renderItemDataStatus();
 updateSummary();
 renderWatch();
+renderBuilds();
+renderRecent();
 window.addEventListener("resize", () => { draw(); });
 
 // 离线缓存：只在安全上下文（https 或 localhost）注册。

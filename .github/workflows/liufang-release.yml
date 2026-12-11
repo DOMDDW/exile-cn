@@ -1,0 +1,41 @@
+name: Publish Liufang Tools Release
+
+on:
+  push:
+    paths:
+      - 'updates/stable/release-source.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read release metadata
+        id: meta
+        run: |
+          echo "version=$(jq -r .version updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
+          echo "asset=$(jq -r .asset updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r .url updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Download installer
+        run: curl -L --fail --retry 3 --retry-delay 2 -o "${{ steps.meta.outputs.asset }}" "${{ steps.meta.outputs.url }}"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.meta.outputs.version }}
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          TITLE=$(jq -r .title updates/stable/release-source.json)
+          NOTES=$(jq -r .notes updates/stable/release-source.json)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --title "$TITLE" --notes "$NOTES"
+          fi

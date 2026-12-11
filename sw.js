@@ -58,24 +58,27 @@ self.addEventListener("fetch", (e) => {
   // 保证在线更新永远走网络拿最新数据。
   if (url.origin !== self.location.origin) return;
 
-  e.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req)
-          .then((res) => {
-            // 成功响应回填缓存，下次离线可用
-            if (res && res.status === 200 && res.type === "basic") {
-              const copy = res.clone();
-              caches.open(CACHE).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-          .catch(() => {
-            // 离线且没缓存：导航类请求回落到已缓存的主文档
-            if (req.mode === "navigate") return caches.match("./index.html");
-            return new Response("离线且无缓存", { status: 503 });
-          })
-    )
-  );
+  e.respondWith(handle(req));
 });
+
+async function handle(req) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+
+  try {
+    const res = await fetch(req);
+    // 成功响应回填缓存，下次离线可用
+    if (res && res.status === 200 && res.type === "basic") {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy));
+    }
+    return res;
+  } catch {
+    // 离线且没缓存：导航类请求回落到已缓存的主文档
+    if (req.mode === "navigate") {
+      const doc = await caches.match("./index.html");
+      if (doc) return doc;
+    }
+    return new Response("离线且无缓存", { status: 503 });
+  }
+}

@@ -2,6 +2,8 @@
   "version": "2.9.2",
   "asset": "LiufangTools-2.9.2.exe",
   "url": "https://aka.doubaocdn.com/s/d2FapL2YwG",
+  "size": 80013711,
+  "sha256": "88445a8a693521f6f59fd4e35c633eb15c17555ba711a5990af8e0dcaad72190",
   "title": "流放个人工具 v2.9.2",
   "notes": "固定 GitHub 更新清单；默认自动检查（每 6 小时）；主工作台与独立设置页共用更新中心；支持 PoE1/PoE2 赛季内容包。"
 }

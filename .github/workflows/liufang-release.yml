@@ -9,24 +9,70 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: liufang-release
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - name: Read release metadata
+      - name: Read and validate release metadata
         id: meta
         run: |
-          echo "version=$(jq -r .version updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
-          echo "asset=$(jq -r .asset updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
-          echo "url=$(jq -r .url updates/stable/release-source.json)" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          VERSION=$(jq -r '.version // empty' updates/stable/release-source.json)
+          ASSET=$(jq -r '.asset // empty' updates/stable/release-source.json)
+          URL=$(jq -r '.url // empty' updates/stable/release-source.json)
+          SHA=$(jq -r '.sha256 // empty' updates/stable/release-source.json)
+          SIZE=$(jq -r '.size // empty' updates/stable/release-source.json)
+
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]] || { echo "version 格式不正确"; exit 1; }
+          [[ -n "$ASSET" && "$ASSET" != *"/"* && "$ASSET" != *"\\"* ]] || { echo "asset 只能是文件名"; exit 1; }
+          [[ "$URL" == https://* ]] || { echo "url 必须是 https"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "sha256 缺失或格式不正确"; exit 1; }
+          [[ "$SIZE" =~ ^[0-9]+$ ]] || { echo "size 必须是字节数"; exit 1; }
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
 
       - name: Download installer
-        run: curl -L --fail --retry 3 --retry-delay 2 -o "${{ steps.meta.outputs.asset }}" "${{ steps.meta.outputs.url }}"
+        env:
+          URL: ${{ steps.meta.outputs.url }}
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-delay 2 \
+            --proto '=https' --proto-redir '=https' --tlsv1.2 \
+            -o "$ASSET" "$URL"
+
+      - name: Verify installer
+        env:
+          ASSET: ${{ steps.meta.outputs.asset }}
+          EXPECTED_SHA: ${{ steps.meta.outputs.sha256 }}
+          EXPECTED_SIZE: ${{ steps.meta.outputs.size }}
+        run: |
+          set -euo pipefail
+          ACTUAL_SIZE=$(stat -c%s "$ASSET")
+          ACTUAL_SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          if [[ "$ACTUAL_SIZE" != "$EXPECTED_SIZE" ]]; then
+            echo "安装包大小不一致：期望 $EXPECTED_SIZE，实际 $ACTUAL_SIZE"
+            exit 1
+          fi
+          if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "安装包 SHA-256 不一致：期望 $EXPECTED_SHA，实际 $ACTUAL_SHA"
+            exit 1
+          fi
+          echo "校验通过：$ACTUAL_SIZE 字节 / $ACTUAL_SHA"
 
       - name: Publish release and update manifest
         env:
@@ -34,9 +80,13 @@ jobs:
           TAG: v${{ steps.meta.outputs.version }}
           VERSION: ${{ steps.meta.outputs.version }}
           ASSET: ${{ steps.meta.outputs.asset }}
+          EXPECTED_SHA: ${{ steps.meta.outputs.sha256 }}
+          EXPECTED_SIZE: ${{ steps.meta.outputs.size }}
         run: |
-          TITLE=$(jq -r .title updates/stable/release-source.json)
-          NOTES=$(jq -r .notes updates/stable/release-source.json)
+          set -euo pipefail
+          TITLE=$(jq -r '.title // .version' updates/stable/release-source.json)
+          NOTES=$(jq -r '.notes // ""' updates/stable/release-source.json)
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --clobber
           else
@@ -46,6 +96,8 @@ jobs:
           ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
           SIZE=$(stat -c%s "$ASSET")
           SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          [[ "$SIZE" == "$EXPECTED_SIZE" && "$SHA" == "$EXPECTED_SHA" ]] || { echo "发布后复核失败"; exit 1; }
+
           jq --arg v "$VERSION" --arg u "$ASSET_URL" --argjson s "$SIZE" --arg h "$SHA" --arg d "$(date -u +%F)" --arg n "$NOTES" \
             '.app.version=$v | .app.publishedAt=$d | .app.notes=$n | .app.file.url=$u | .app.file.size=$s | .app.file.sha256=$h' \
             updates/stable/update.json > update.json.tmp

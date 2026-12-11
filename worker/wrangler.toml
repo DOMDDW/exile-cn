@@ -1,0 +1,12 @@
+name = "exile-cn-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# 默认赛季：留空则前端必须显式传 ?league=
+[vars]
+DEFAULT_LEAGUE = ""
+# 只允许你自己的站点访问（留空等于 *，仅自用可留空）
+ALLOW_ORIGIN = ""
+
+# 鉴权 Token 用 secret 注入，不要写进仓库：
+#   wrangler secret put PROXY_TOKEN

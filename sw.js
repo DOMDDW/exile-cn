@@ -4,7 +4,7 @@
  * 天赋树 6.7MB 只缓存一次；物品数据在线更新走网络、不进本缓存。
  */
 
-const CACHE = "eccn-v3";
+const CACHE = "eccn-v4";
 
 // 随包必缓存的核心资源（相对 SW 自身位置）
 const CORE = [
@@ -23,6 +23,7 @@ const CORE = [
   "./lib/http.js",
   "./lib/store.js",
   "./lib/item-data.js",
+  "./lib/market.js",
   "./data/bases.json",
   "./data/tree/3.30.0.json"
 ];
@@ -75,6 +76,7 @@ self.addEventListener("fetch", (e) => {
             if (req.mode === "navigate") return caches.match("./index.html");
             return new Response("离线且无缓存", { status: 503 });
           })
+      )
     )
   );
 });

@@ -10,9 +10,8 @@
 
 1. 构建新的 `流放个人工具-版本.exe`。
 2. 把 exe 上传到临时文件地址，填入 `release-source.json` 的 `version`、`asset`、`url`。
-3. 提交 `release-source.json`，GitHub Actions 会自动创建 `v版本` Release 并上传 exe。
-4. 把 `update.json` 的 `app.file.url` 改成 Release 资产地址，并更新 `size`、`sha256`。
-5. 赛季内容变化时，同时更新 `content.poe1` / `content.poe2` 的版本、剧情包、过滤器和音效条目。
+3. 提交 `release-source.json`，GitHub Actions 会自动创建 `v版本` Release、上传 exe，并把 `update.json` 的 `app.version` / `app.file` 更新为 Release 资产地址和哈希。
+4. 赛季内容变化时，手工更新 `update.json` 的 `content.poe1` / `content.poe2` 版本、剧情包、过滤器和音效条目。
 
 Release 资产地址格式：
 

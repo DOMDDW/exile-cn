@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "app": {
+    "version": "2.9.2",
+    "publishedAt": "2026-12-12",
+    "notes": "v2.9.2：固定 GitHub 更新清单，默认自动检查；主工作台和独立设置页共用更新中心；支持 PoE1/PoE2 赛季内容包。",
+    "file": {
+      "url": "https://aka.doubaocdn.com/s/d2FapL2YwG",
+      "size": 80013711,
+      "sha256": "88445a8a693521f6f59fd4e35c633eb15c17555ba711a5990af8e0dcaad72190"
+    }
+  },
+  "content": {
+    "poe1": {
+      "version": "3.25.4-S31",
+      "league": "S31 破界者",
+      "updatedAt": "2026-12-12",
+      "notes": "S31 文子过滤器 7 个 + 10 章剧情包；PoE2 内容包留待官方六章路线稳定后下发。",
+      "campaign": {
+        "version": 1,
+        "url": "https://aka.doubaocdn.com/s/MWdUVN0kys",
+        "size": 28076,
+        "sha256": "5e661c56296a80363b3e644c8b306d95eca4ae9cd7ab928593f0ea5e98855b70"
+      },
+      "filters": [
+        {
+          "name": "1.S31[Poe1过滤By文子] 开荒（1-70）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/FafWUnFF5e",
+          "size": 728148,
+          "sha256": "3f8b8a2a7d5aa753fdf4395d2b3ab48ec0196afce9087396cbc6019e8b500092"
+        },
+        {
+          "name": "2.S31[Poe1过滤By文子] 异界（60-80）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/yqAmbHeGzI",
+          "size": 718376,
+          "sha256": "a453ec5be8e9cbee0b090e6b16d024c71a0b5550b9b5ac5129f90594cf6db4d3"
+        },
+        {
+          "name": "3.S31[Poe1过滤By文子] 过渡（75-92）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/BJgdpjSG8n",
+          "size": 711170,
+          "sha256": "55cf1fc43b37048777d8d79ae59143ae2f5ab43e98aa0a87b7ceb488cb5c9a67"
+        },
+        {
+          "name": "4.S31[Poe1过滤By文子] 速刷（80-96）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/bgrU2aVZVU",
+          "size": 689946,
+          "sha256": "98f3f2580af111208b23d17b9e45f118c2a04e7f43a3d6928024e8a3e0ba1039"
+        },
+        {
+          "name": "5.S31[Poe1过滤By文子] 打宝（90-100）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/qAzYpmOz7j",
+          "size": 714016,
+          "sha256": "52ae610ca8648c1a90033a865fcfc0cc1c52ddbb6661f227160eb37103aea0e1"
+        },
+        {
+          "name": "6.S31[Poe1过滤By文子] 进阶打宝（90-100）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/pQDH5r4xJC",
+          "size": 702912,
+          "sha256": "0332cf044f053180e8ad28a6405aa57526cedc537a5a327079e3f1c9e2192d74"
+        },
+        {
+          "name": "7.S31[Poe1过滤By文子] 万粉打宝（刷图打宝专用，攻坚和打BOSS别用）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/MZUX45zNFb",
+          "size": 698361,
+          "sha256": "c8ca9dd8a610c2a2f350d32e554e475d14db8cbe3cb678af06307a9c207052f3"
+        }
+      ]
+    }
+  }
+}

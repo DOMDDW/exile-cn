@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.2",
+    "version": "2.19.3",
     "publishedAt": "2026-12-14",
-    "notes": "v2.19.2 界面优化：PoE1/PoE2 货币单位跟随版本统一；查价记录新增版本/赛季筛选；设置页拆成二级标签并固定顶部保存；组队页新增成员净值分布；过滤器编辑器左右栏可独立收起。",
+    "notes": "v2.19.3 移除主工作台「组队」入口与整个组队页；已有本地组队数据不删除。其余查价、物品、设置、配装等功能不变。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/IQZXkVgvG5",
-      "size": 93566078,
-      "sha256": "fb1ddc7f1c4ced7c98e38237edde31e749bd673ea85d4855d9afa24f77360159"
+      "url": "https://aka.doubaocdn.com/s/XeAl6wBcRq",
+      "size": 93565480,
+      "sha256": "ad83019c0e680c020ed60a1b6bad927ed3415efbaf32191c6c1ebae772fc9624"
     }
   },
   "content": {

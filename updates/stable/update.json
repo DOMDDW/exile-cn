@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.0",
+    "version": "2.19.1",
     "publishedAt": "2026-12-13",
-    "notes": "v2.19.0 查价悬浮窗 UI 按参考图重做：暗金面板、词缀列表移到挂单上方并可勾选/折叠、新增时间/腐化/仅立即购买/通货筛选，挂单改为价格·物品·物等·品质·状态·时间表格；默认窗口 500×700。",
+    "notes": "v2.19.1 修复连续查价被官方交易站限流：所有请求改为全局串行队列（间隔≥0.85 秒、10 秒最多 6 个），多档 X-Rate-Limit 规则按各自周期生效；同一物品 30 秒内复用结果，手动重查/同步市集走本地冷却；429/503 的 Retry-After 支持空值和 HTTP 日期，悬浮窗显示缓存/剩余等待秒数。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/1stFMwp0vc",
-      "size": 93562857,
-      "sha256": "48fc4311ddf651579b91568a0d86ee2aebe47527c7b49a32875c6b81dd1a3b45"
+      "url": "https://aka.doubaocdn.com/s/u73c91i6D8",
+      "size": 93564761,
+      "sha256": "84506d136dc3aa05afc005731794e8ce280ebf05c779edbf22c5c369efe68cd9"
     }
   },
   "content": {

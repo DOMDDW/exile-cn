@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.18.2",
+    "version": "2.19.0",
     "publishedAt": "2026-12-13",
-    "notes": "v2.18.2：在售挂单鼠标悬停即显示完整词缀、卖家与商人页坐标，不用再点详情；PoE2 可立即购买挂单新增「传送」，直达卖家藏身处，商人页里紫色边框就是这件；传送后按钮保留「已传送」状态。",
+    "notes": "v2.19.0 查价悬浮窗 UI 按参考图重做：暗金面板、词缀列表移到挂单上方并可勾选/折叠、新增时间/腐化/仅立即购买/通货筛选，挂单改为价格·物品·物等·品质·状态·时间表格；默认窗口 500×700。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/BeryE0CeEc",
-      "size": 93559221,
-      "sha256": "1a657089a74becdbb103750cbe18ed2c6cca2512107ffbae17ad18dbf41a80d6"
+      "url": "https://aka.doubaocdn.com/s/1stFMwp0vc",
+      "size": 93562857,
+      "sha256": "48fc4311ddf651579b91568a0d86ee2aebe47527c7b49a32875c6b81dd1a3b45"
     }
   },
   "content": {

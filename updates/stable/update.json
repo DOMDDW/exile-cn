@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.18.0",
+    "version": "2.18.1",
     "publishedAt": "2026-12-13",
-    "notes": "v2.18.0 修复 PoE2 角色与查价：切版本立即落盘、赛季自动校验（S31赛季→瓦尔克拉斯征服者）、角色按 realm/职业过滤、无 PoE2 角色可登录、账号名 # 处理、X-Rate-Limit 预限流。",
+    "notes": "v2.18.1 修 PoE2 查价显示 0 条：国服 trade2 的 online 查询返回 total=0，改 any 后挂单/价格恢复；汇率缺失时按原始标价货币显示中位并标注未换算。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/qgfX6cZNWN",
-      "size": 93557371,
-      "sha256": "21732a349d559fa37fbfb2ae68f4b3aa856b03314c23acf6188a7120179b4597"
+      "url": "https://aka.doubaocdn.com/s/ZEk2OZkiBJ",
+      "size": 93558229,
+      "sha256": "0c54c7cf0a2fb68c0a887f4af45a9cec6cdbe00fbbf2d48ddcca026712dd3421"
     }
   },
   "content": {

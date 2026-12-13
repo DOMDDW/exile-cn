@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.1",
-    "publishedAt": "2026-12-13",
-    "notes": "v2.19.1 修复连续查价被官方交易站限流：所有请求改为全局串行队列（间隔≥0.85 秒、10 秒最多 6 个），多档 X-Rate-Limit 规则按各自周期生效；同一物品 30 秒内复用结果，手动重查/同步市集走本地冷却；429/503 的 Retry-After 支持空值和 HTTP 日期，悬浮窗显示缓存/剩余等待秒数。",
+    "version": "2.19.2",
+    "publishedAt": "2026-12-14",
+    "notes": "v2.19.2 界面优化：PoE1/PoE2 货币单位跟随版本统一；查价记录新增版本/赛季筛选；设置页拆成二级标签并固定顶部保存；组队页新增成员净值分布；过滤器编辑器左右栏可独立收起。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/r49yTHuHtt",
-      "size": 93564148,
-      "sha256": "4a49e5b6a027ba6dbc53d7cad5c16295603bf30546cc59df701687e0bdd2fcdc"
+      "url": "https://aka.doubaocdn.com/s/IQZXkVgvG5",
+      "size": 93566078,
+      "sha256": "fb1ddc7f1c4ced7c98e38237edde31e749bd673ea85d4855d9afa24f77360159"
     }
   },
   "content": {

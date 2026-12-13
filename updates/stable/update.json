@@ -5,9 +5,9 @@
     "publishedAt": "2026-12-14",
     "notes": "v2.19.3 移除主工作台「组队」入口与整个组队页；已有本地组队数据不删除。其余查价、物品、设置、配装等功能不变。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/XeAl6wBcRq",
-      "size": 93565480,
-      "sha256": "ad83019c0e680c020ed60a1b6bad927ed3415efbaf32191c6c1ebae772fc9624"
+      "url": "https://aka.doubaocdn.com/s/2iCRsfrmlO",
+      "size": 93564795,
+      "sha256": "9268c6c5ad3e74208b2fea6e9c8194f53f31ff0c2ea7b06b1de08782376ca56a"
     }
   },
   "content": {

@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.18.1",
+    "version": "2.18.2",
     "publishedAt": "2026-12-13",
-    "notes": "v2.18.1 修 PoE2 查价显示 0 条：国服 trade2 的 online 查询返回 total=0，改 any 后挂单/价格恢复；汇率缺失时按原始标价货币显示中位并标注未换算。",
+    "notes": "v2.18.2：在售挂单鼠标悬停即显示完整词缀、卖家与商人页坐标，不用再点详情；PoE2 可立即购买挂单新增「传送」，直达卖家藏身处，商人页里紫色边框就是这件；传送后按钮保留「已传送」状态。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/ZEk2OZkiBJ",
-      "size": 93558229,
-      "sha256": "0c54c7cf0a2fb68c0a887f4af45a9cec6cdbe00fbbf2d48ddcca026712dd3421"
+      "url": "https://aka.doubaocdn.com/s/BeryE0CeEc",
+      "size": 93559221,
+      "sha256": "1a657089a74becdbb103750cbe18ed2c6cca2512107ffbae17ad18dbf41a80d6"
     }
   },
   "content": {

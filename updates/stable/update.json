@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.17.0",
+    "version": "2.18.0",
     "publishedAt": "2026-12-13",
-    "notes": "v2.17.0 查价核心按 APT 结构改造：伪词缀合并总抗/总属性、±10% 数值区间、逐条降级放宽、count 或组；PoE1/PoE2 通用。",
+    "notes": "v2.18.0 修复 PoE2 角色与查价：切版本立即落盘、赛季自动校验（S31赛季→瓦尔克拉斯征服者）、角色按 realm/职业过滤、无 PoE2 角色可登录、账号名 # 处理、X-Rate-Limit 预限流。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/U8yf7K2VA7",
-      "size": 93555439,
-      "sha256": "b40c1321451dc4e71ec87a739a8a6ee140fad24b508d2b3047d90e8543d56580"
+      "url": "https://aka.doubaocdn.com/s/4qWs2CfnEX",
+      "size": 93557099,
+      "sha256": "4a3bd8bbe2f3423b4398fb26b53df021690e89cf5b17e20cd39470ccde66645e"
     }
   },
   "content": {

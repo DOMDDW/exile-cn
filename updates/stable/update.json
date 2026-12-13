@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.9.2",
-    "publishedAt": "2026-12-11",
-    "notes": "固定 GitHub 更新清单；发布前校验大小与 SHA-256；默认自动检查（每 6 小时）；主工作台与独立设置页共用更新中心；支持 PoE1/PoE2 赛季内容包。",
+    "version": "2.17.0",
+    "publishedAt": "2026-12-13",
+    "notes": "v2.17.0 查价核心按 APT 结构改造：伪词缀合并总抗/总属性、±10% 数值区间、逐条降级放宽、count 或组；PoE1/PoE2 通用。",
     "file": {
-      "url": "https://github.com/DOMDDW/exile-cn/releases/download/v2.9.2/LiufangTools-2.9.2.exe",
-      "size": 80013711,
-      "sha256": "88445a8a693521f6f59fd4e35c633eb15c17555ba711a5990af8e0dcaad72190"
+      "url": "https://aka.doubaocdn.com/s/U8yf7K2VA7",
+      "size": 93555439,
+      "sha256": "b40c1321451dc4e71ec87a739a8a6ee140fad24b508d2b3047d90e8543d56580"
     }
   },
   "content": {

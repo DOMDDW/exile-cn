@@ -5,9 +5,9 @@
     "publishedAt": "2026-12-13",
     "notes": "v2.18.0 修复 PoE2 角色与查价：切版本立即落盘、赛季自动校验（S31赛季→瓦尔克拉斯征服者）、角色按 realm/职业过滤、无 PoE2 角色可登录、账号名 # 处理、X-Rate-Limit 预限流。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/4qWs2CfnEX",
-      "size": 93557099,
-      "sha256": "4a3bd8bbe2f3423b4398fb26b53df021690e89cf5b17e20cd39470ccde66645e"
+      "url": "https://aka.doubaocdn.com/s/qgfX6cZNWN",
+      "size": 93557371,
+      "sha256": "21732a349d559fa37fbfb2ae68f4b3aa856b03314c23acf6188a7120179b4597"
     }
   },
   "content": {

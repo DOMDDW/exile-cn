@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.4",
+    "version": "2.19.5",
     "publishedAt": "2026-12-14",
-    "notes": "v2.19.4 修复 PoE2 配装页顶部 PoB 入口写死 PoE1；补齐 PoE2 赛季内容包（六章剧情 + 6 个过滤器）；清理已下线的内置 PoB 管理器和组队残余，并去重 PoE2 过滤器 / 音效资源。",
+    "notes": "v2.19.5 易用性优化：侧栏新增立即查价；快速登录支持从剪贴板填入 Cookie、回车读取；设置页默认只显示常用两张卡，账号/快照、代理、自定义价格收进高级标签；读取账号后自动保存；侧栏和查价卡的热键标签跟随设置。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/EVdzKjbVBA",
-      "size": 93560841,
-      "sha256": "1132922c51062ed7bd72cbbe6327951acd6f7d9c548cf687c4561467eb58b835"
+      "url": "https://aka.doubaocdn.com/s/EJNV7r2hvU",
+      "size": 93561795,
+      "sha256": "1cf3e6ce3c8c569cf9c6c8176d67601922fb3a69f3cd2803cb21c9a8274d815e"
     }
   },
   "content": {

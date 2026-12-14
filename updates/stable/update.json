@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.6",
+    "version": "2.20.0",
     "publishedAt": "2026-12-14",
-    "notes": "v2.19.6 查价窗优化：窗口高度跟着内容走（260–940），不再固定 700 留空白；挂单多时价格条吸顶；词缀超过 10 条时词缀区内部滚动；勾选词缀重查不再整窗塌成转圈，保留价格与列表并恢复滚动位置；解析失败显示复制到的第一行；补回 electron-builder 配置，build-win.sh 恢复可用。",
+    "notes": "v2.20.0 连续查价修复：新热键会立刻取消上一次还在飞的请求，旧结果不再覆盖新物品（实测 73ms 出新结果）；物品解析出来就先显示名字/词缀，价格区显示“查价中”；请求间隔 850→650ms、挂单 30→20 条、启动预热词缀表，单次查价快 1–2 秒。POB 补回“下载安装/导入 zip”，首次打开自动下载，GitHub API 限流时改走 releases 网页兜底。新增游戏内剧情攻略悬浮窗（Ctrl+G），与主界面进度互通。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/U70udDPlIt",
-      "size": 93550218,
-      "sha256": "4e97b49dd1c44bc04cadc7e11985d4526b5ad22e86447ab5f41aa23ddb4be516"
+      "url": "https://aka.doubaocdn.com/s/JX4NBuJIRo",
+      "size": 93553772,
+      "sha256": "dedb07b4a9dd3ebd730363c6a5764f5b8d38b5a8df09597547957ba64de9ee19"
     }
   },
   "content": {

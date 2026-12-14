@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.19.5",
+    "version": "2.19.6",
     "publishedAt": "2026-12-14",
-    "notes": "v2.19.5 易用性优化：侧栏新增立即查价；快速登录支持从剪贴板填入 Cookie、回车读取；设置页默认只显示常用两张卡，账号/快照、代理、自定义价格收进高级标签；读取账号后自动保存；侧栏和查价卡的热键标签跟随设置。",
+    "notes": "v2.19.6 查价窗优化：窗口高度跟着内容走（260–940），不再固定 700 留空白；挂单多时价格条吸顶；词缀超过 10 条时词缀区内部滚动；勾选词缀重查不再整窗塌成转圈，保留价格与列表并恢复滚动位置；解析失败显示复制到的第一行；补回 electron-builder 配置，build-win.sh 恢复可用。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/EJNV7r2hvU",
-      "size": 93561795,
-      "sha256": "1cf3e6ce3c8c569cf9c6c8176d67601922fb3a69f3cd2803cb21c9a8274d815e"
+      "url": "https://aka.doubaocdn.com/s/U70udDPlIt",
+      "size": 93550218,
+      "sha256": "4e97b49dd1c44bc04cadc7e11985d4526b5ad22e86447ab5f41aa23ddb4be516"
     }
   },
   "content": {

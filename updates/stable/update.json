@@ -1,1 +1,136 @@
-PLACEHOLDER
+{
+  "schema": 1,
+  "app": {
+    "version": "2.19.4",
+    "publishedAt": "2026-12-14",
+    "notes": "v2.19.4 修复 PoE2 配装页顶部 PoB 入口写死 PoE1；补齐 PoE2 赛季内容包（六章剧情 + 6 个过滤器）；清理已下线的内置 PoB 管理器和组队残余，并去重 PoE2 过滤器 / 音效资源。",
+    "file": {
+      "url": "https://aka.doubaocdn.com/s/EVdzKjbVBA",
+      "size": 93560841,
+      "sha256": "1132922c51062ed7bd72cbbe6327951acd6f7d9c548cf687c4561467eb58b835"
+    }
+  },
+  "content": {
+    "poe1": {
+      "version": "3.25.4-S31",
+      "league": "S31 破界者",
+      "updatedAt": "2026-12-12",
+      "notes": "S31 文子过滤器 7 个 + 10 章剧情包；PoE2 内容包见 poe2 段。",
+      "campaign": {
+        "version": 1,
+        "url": "https://aka.doubaocdn.com/s/MWdUVN0kys",
+        "size": 28076,
+        "sha256": "5e661c56296a80363b3e644c8b306d95eca4ae9cd7ab928593f0ea5e98855b70"
+      },
+      "filters": [
+        {
+          "name": "1.S31[Poe1过滤By文子] 开荒（1-70）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/FafWUnFF5e",
+          "size": 728148,
+          "sha256": "3f8b8a2a7d5aa753fdf4395d2b3ab48ec0196afce9087396cbc6019e8b500092"
+        },
+        {
+          "name": "2.S31[Poe1过滤By文子] 异界（60-80）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/yqAmbHeGzI",
+          "size": 718376,
+          "sha256": "a453ec5be8e9cbee0b090e6b16d024c71a0b5550b9b5ac5129f90594cf6db4d3"
+        },
+        {
+          "name": "3.S31[Poe1过滤By文子] 过渡（75-92）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/BJgdpjSG8n",
+          "size": 711170,
+          "sha256": "55cf1fc43b37048777d8d79ae59143ae2f5ab43e98aa0a87b7ceb488cb5c9a67"
+        },
+        {
+          "name": "4.S31[Poe1过滤By文子] 速刷（80-96）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/bgrU2aVZVU",
+          "size": 689946,
+          "sha256": "98f3f2580af111208b23d17b9e45f118c2a04e7f43a3d6928024e8a3e0ba1039"
+        },
+        {
+          "name": "5.S31[Poe1过滤By文子] 打宝（90-100）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/qAzYpmOz7j",
+          "size": 714016,
+          "sha256": "52ae610ca8648c1a90033a865fcfc0cc1c52ddbb6661f227160eb37103aea0e1"
+        },
+        {
+          "name": "6.S31[Poe1过滤By文子] 进阶打宝（90-100）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/pQDH5r4xJC",
+          "size": 702912,
+          "sha256": "0332cf044f053180e8ad28a6405aa57526cedc537a5a327079e3f1c9e2192d74"
+        },
+        {
+          "name": "7.S31[Poe1过滤By文子] 万粉打宝（刷图打宝专用，攻坚和打BOSS别用）.filter",
+          "version": "3.28.0",
+          "url": "https://aka.doubaocdn.com/s/MZUX45zNFb",
+          "size": 698361,
+          "sha256": "c8ca9dd8a610c2a2f350d32e554e475d14db8cbe3cb678af06307a9c207052f3"
+        }
+      ],
+      "sounds": []
+    },
+    "poe2": {
+      "version": "1.0.4",
+      "league": "Conquerors of Wraeclast",
+      "updatedAt": "2026-12-14",
+      "notes": "PoE2 1.0 六章剧情包 + 6 个一乐过滤器；内置 144 个音效继续随程序分发。",
+      "campaign": {
+        "version": 1,
+        "url": "https://aka.doubaocdn.com/s/NV9UphfV2b",
+        "size": 22839,
+        "sha256": "4661981624fcdcde6fd6e6d783cb7369ee609088aabd0039ac0798522f60d36a"
+      },
+      "filters": [
+        {
+          "name": "[1]1.0剧情-剑[lv1-65]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/UIjogCU5Yy",
+          "size": 276091,
+          "sha256": "d1e348458a7aca8cfd323427722a47da1bd77832f28b48edd514bf50583c7aba"
+        },
+        {
+          "name": "[1]1.0剧情-匕首+陷阱[lv1-65]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/29iTHyUpQd",
+          "size": 275654,
+          "sha256": "29674076319ab521125c0c2709b3eefe8752c51d395d6e476a54466373e8b521"
+        },
+        {
+          "name": "[1]1.0剧情-匕首[lv1-65]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/WW72cdsa4C",
+          "size": 274701,
+          "sha256": "2df6980871e52430aaadfed02ff6be72bca344396b0f64948ac71c2a82e39df3"
+        },
+        {
+          "name": "[1]1.0剧情[lv1-65]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/Wym1jHWBg7",
+          "size": 273299,
+          "sha256": "e4fc4c03a8e0ca73c4641837352d476f7dd2028011bc006dde862a6b9bec651c"
+        },
+        {
+          "name": "[2]1.0异界[lv65-80]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/UjB0czCCzU",
+          "size": 279309,
+          "sha256": "69c6838efd2f740ae2e6f32840ba44388202212be2437feb0e7202510bcbf9f1"
+        },
+        {
+          "name": "[2]1.0异界后期[lv80-90]-一乐过滤.filter",
+          "version": "1.0",
+          "url": "https://aka.doubaocdn.com/s/zHEp9qH84U",
+          "size": 279316,
+          "sha256": "6bc5a112c13146451fd081d8c5862fb753b479e83df09446f15da7ee95f17a95"
+        }
+      ],
+      "sounds": []
+    }
+  }
+}

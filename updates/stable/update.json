@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": {
-    "version": "2.20.0",
+    "version": "2.20.1",
     "publishedAt": "2026-12-14",
-    "notes": "v2.20.0 连续查价修复：新热键会立刻取消上一次还在飞的请求，旧结果不再覆盖新物品（实测 73ms 出新结果）；物品解析出来就先显示名字/词缀，价格区显示“查价中”；请求间隔 850→650ms、挂单 30→20 条、启动预热词缀表，单次查价快 1–2 秒。POB 补回“下载安装/导入 zip”，首次打开自动下载，GitHub API 限流时改走 releases 网页兜底。新增游戏内剧情攻略悬浮窗（Ctrl+G），与主界面进度互通。",
+    "notes": "v2.20.1：新热键会立刻取消上一件还在飞的查价，旧结果不再覆盖新物品（实测 74ms 出新结果）；解析出物品就先显示名字/词缀，价格区显示“查价中”；请求间隔 850→650ms、挂单 30→20 条、启动预热词缀表。POB 补回“下载安装/导入 zip”，首次打开自动下载，GitHub API 限流时改走 releases 网页兜底。新增游戏内剧情攻略悬浮窗（Ctrl+G，呼出不抢游戏焦点），与主界面进度互通。",
     "file": {
-      "url": "https://aka.doubaocdn.com/s/JX4NBuJIRo",
-      "size": 93553772,
-      "sha256": "dedb07b4a9dd3ebd730363c6a5764f5b8d38b5a8df09597547957ba64de9ee19"
+      "url": "https://aka.doubaocdn.com/s/2pskkQZdnu",
+      "size": 93555064,
+      "sha256": "0b461c8d2f1ea11f1cb19e51d37f2ea719c249e43b167651dfe4821a3deaaa64"
     }
   },
   "content": {
